@@ -1,0 +1,323 @@
+<Window
+    x:Class="ExcelToQrGenerator.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:ExcelToQrGenerator"
+    xmlns:vm="using:ExcelToQrGenerator.ViewModels"
+    xmlns:ctk="using:CommunityToolkit.WinUI.UI.Controls"
+    mc:Ignorable="d"
+    Title="QR Code Generator">
+
+    <Grid x:Name="RootGrid"
+          Background="Transparent"
+          Padding="20"
+          RowSpacing="10">
+
+        <Grid.Resources>
+            <local:ByteArrayToImageSourceConverter x:Key="ByteArrayToImageConverter" />
+            <local:BoolToVisibilityConverter       x:Key="BoolToVisibility" />
+        </Grid.Resources>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <!-- 0 · Header       -->
+            <RowDefinition Height="Auto" />
+            <!-- 1 · Settings     -->
+            <RowDefinition Height="*"    />
+            <!-- 2 · DataGrid     -->
+            <RowDefinition Height="Auto" />
+            <!-- 3 · Actions      -->
+            <RowDefinition Height="Auto" />
+            <!-- 4 · Status bar   -->
+        </Grid.RowDefinitions>
+
+        <!-- ═══ ROW 0 · Header ═══════════════════════════════════════════ -->
+        <Grid Grid.Row="0" Margin="4,0,4,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <FontIcon Grid.Column="0"
+                      Glyph="&#xE80A;"
+                      FontSize="32"
+                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+
+            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="QR Code Generator"
+                           Style="{StaticResource SubtitleTextBlockStyle}" />
+                <TextBlock Text="Generate &amp; export QR codes from Excel data"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <Button Grid.Column="2"
+                    Click="DownloadTemplateBtn_Click"
+                    Padding="12,10"
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center"
+                    ToolTipService.ToolTip="Download a sample Excel file showing the required format">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE896;" FontSize="16" />
+                    <TextBlock Text="Import Format" />
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="3"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Click="UploadExcelBtn_Click"
+                    Padding="16,10"
+                    VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8E5;" FontSize="16" />
+                    <TextBlock Text="Upload Excel" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- ═══ ROW 1 · Settings Card ════════════════════════════════════ -->
+        <Border Grid.Row="1"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="20">
+
+                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE713;" FontSize="14"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="QR Size (px)" VerticalAlignment="Center" />
+                        <NumberBox Value="{Binding QrSizePx, Mode=TwoWay}"
+                                   Minimum="50" Maximum="2000"
+                                   SmallChange="10" LargeChange="50"
+                                   SpinButtonPlacementMode="Compact"
+                                   Width="110" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="PDF Columns" VerticalAlignment="Center" />
+                        <NumberBox Value="{Binding PdfGridColumns, Mode=TwoWay}"
+                                   Minimum="1" Maximum="20"
+                                   SpinButtonPlacementMode="Compact"
+                                   Width="90" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="PDF Rows" VerticalAlignment="Center" />
+                        <NumberBox Value="{Binding PdfGridRows, Mode=TwoWay}"
+                                   Minimum="1" Maximum="20"
+                                   SpinButtonPlacementMode="Compact"
+                                   Width="90" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                    <Button Command="{Binding SelectAllCommand}"
+                            ToolTipService.ToolTip="Select all items">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE73E;" FontSize="14" />
+                            <TextBlock Text="Select All" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding DeselectAllCommand}"
+                            ToolTipService.ToolTip="Deselect all items">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE711;" FontSize="12" />
+                            <TextBlock Text="Deselect" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══ ROW 2 · DataGrid Card ════════════════════════════════════ -->
+        <Border Grid.Row="2"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+
+            <ctk:DataGrid ItemsSource="{Binding Products}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="False"
+                          SelectionMode="Extended"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          BorderThickness="0"
+                          Margin="1">
+
+                <ctk:DataGrid.Columns>
+
+                    <!-- ✓  Single-click checkbox -->
+                    <ctk:DataGridTemplateColumn Header="✓" Width="50">
+                        <ctk:DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          MinWidth="0"
+                                          Padding="0" />
+                            </DataTemplate>
+                        </ctk:DataGridTemplateColumn.CellTemplate>
+                    </ctk:DataGridTemplateColumn>
+
+                    <!-- Name -->
+                    <ctk:DataGridTextColumn Header="Name"
+                                            Binding="{Binding Name}"
+                                            IsReadOnly="True"
+                                            Width="*" />
+
+                    <!-- Size -->
+                    <ctk:DataGridTextColumn Header="Size"
+                                            Binding="{Binding Size}"
+                                            IsReadOnly="True"
+                                            Width="90" />
+
+                    <!-- URL -->
+                    <ctk:DataGridTextColumn Header="URL"
+                                            Binding="{Binding Url}"
+                                            IsReadOnly="True"
+                                            Width="2*" />
+
+                    <!-- QR Preview -->
+                    <ctk:DataGridTemplateColumn Header="QR Preview"
+                                                Width="80"
+                                                IsReadOnly="True">
+                        <ctk:DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding QrImageBytes,
+                                               Converter={StaticResource ByteArrayToImageConverter}}"
+                                       Width="60" Height="60"
+                                       Stretch="Uniform"
+                                       Margin="4,2" />
+                            </DataTemplate>
+                        </ctk:DataGridTemplateColumn.CellTemplate>
+                    </ctk:DataGridTemplateColumn>
+
+                </ctk:DataGrid.Columns>
+            </ctk:DataGrid>
+        </Border>
+
+        <!-- ═══ ROW 3 · Actions Card ═════════════════════════════════════ -->
+        <Border Grid.Row="3"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,10">
+
+            <StackPanel Orientation="Horizontal" Spacing="6">
+
+                <!-- ── Generate group ── -->
+                <Button Style="{StaticResource AccentButtonStyle}"
+                        Command="{Binding GenerateSelectedCommand}"
+                        ToolTipService.ToolTip="Generate QR for selected items">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE768;" FontSize="14" />
+                        <TextBlock Text="Generate Selected" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource AccentButtonStyle}"
+                        Command="{Binding GenerateAllCommand}"
+                        ToolTipService.ToolTip="Generate QR for all items">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE768;" FontSize="14" />
+                        <TextBlock Text="Generate All" />
+                    </StackPanel>
+                </Button>
+
+                <!-- separator -->
+                <Border Width="1" Margin="6,4"
+                        VerticalAlignment="Stretch"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <!-- ── PNG Export group (disabled until QR codes exist) ── -->
+                <Button Click="ExportPngSelectedBtn_Click"
+                        IsEnabled="{Binding HasAnyQrCodes}"
+                        ToolTipService.ToolTip="Export selected QR codes as PNG files">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE722;" FontSize="14" />
+                        <TextBlock Text="PNG Selected" />
+                    </StackPanel>
+                </Button>
+
+                <Button Click="ExportPngAllBtn_Click"
+                        IsEnabled="{Binding HasAnyQrCodes}"
+                        ToolTipService.ToolTip="Export all QR codes as PNG files">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE722;" FontSize="14" />
+                        <TextBlock Text="PNG All" />
+                    </StackPanel>
+                </Button>
+
+                <!-- separator -->
+                <Border Width="1" Margin="6,4"
+                        VerticalAlignment="Stretch"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <!-- ── PDF Export group (disabled until QR codes exist) ── -->
+                <Button Click="ExportPdfSelectedBtn_Click"
+                        IsEnabled="{Binding HasAnyQrCodes}"
+                        ToolTipService.ToolTip="Export selected QR codes to a single PDF">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE7C3;" FontSize="14" />
+                        <TextBlock Text="PDF Selected" />
+                    </StackPanel>
+                </Button>
+
+                <Button Click="ExportPdfAllBtn_Click"
+                        IsEnabled="{Binding HasAnyQrCodes}"
+                        ToolTipService.ToolTip="Export all QR codes to a single PDF">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE7C3;" FontSize="14" />
+                        <TextBlock Text="PDF All" />
+                    </StackPanel>
+                </Button>
+
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ ROW 4 · Status Bar ═══════════════════════════════════════ -->
+        <Grid Grid.Row="4" Padding="8,6,8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ProgressRing Grid.Column="0"
+                          IsActive="{Binding IsLoading}"
+                          Visibility="{Binding IsLoading,
+                                       Converter={StaticResource BoolToVisibility}}"
+                          Width="16" Height="16"
+                          Margin="0,0,10,0" />
+
+            <TextBlock Grid.Column="1"
+                       Text="{Binding StatusMessage}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+
+    </Grid>
+</Window>

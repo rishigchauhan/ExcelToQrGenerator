@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ExcelToQrGenerator (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "ExcelToQrGenerator (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
